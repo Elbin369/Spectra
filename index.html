@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spectra AI // Gesture Synthesizer</title>
+    <meta name="description" content="Spectra AI — Real-time gesture tracking, AR effects, face emotion detection, and sound synthesis powered by MediaPipe.">
+
+    <!-- MediaPipe CDNs (Pinned versions for compatibility) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- HEADER NAVIGATION BAR                                      -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <header class="header">
+        <div class="logo-section">
+            <div class="logo-icon"></div>
+            <div class="logo-text">SPECTRA AI</div>
+            <span class="logo-tag">GESTURE LAB</span>
+        </div>
+        <div class="system-status">
+            <div class="status-clock font-tech" id="clock-display">00:00:00 UTC</div>
+            <div class="status-badge" id="system-badge">
+                <span class="badge-dot"></span>
+                READY
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- MAIN DASHBOARD CONTAINER                                   -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="app-container">
+
+        <!-- ─────────────────────────────────────────────────────── -->
+        <!-- LEFT SIDEBAR: Telemetry, Config & Brush Settings        -->
+        <!-- ─────────────────────────────────────────────────────── -->
+        <aside class="sidebar sidebar-left">
+
+            <!-- System Telemetry Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title">System Telemetry</span>
+                    <span class="card-title-icon"><i data-lucide="activity" class="icon-sm"></i></span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Hands Tracked</span>
+                    <span class="telemetry-value active-state" id="tel-hands">0</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Engine FPS</span>
+                    <span class="telemetry-value active-state" id="tel-fps">0</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Motion Velocity</span>
+                    <span class="telemetry-value" id="tel-speed">0.00</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Camera Feed</span>
+                    <span class="telemetry-value font-tech" style="font-size:0.73rem; color:#00ff80;">1280×720</span>
+                </div>
+            </div>
+
+            <!-- Configuration Parameters Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title">Configuration</span>
+                    <span class="card-title-icon"><i data-lucide="sliders-horizontal" class="icon-sm"></i></span>
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Line Width</span>
+                        <span class="slider-value" id="val-linewidth">3px</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="3" class="range-slider" id="slider-linewidth">
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Spark Intensity</span>
+                        <span class="slider-value" id="val-particles">1.0x</span>
+                    </div>
+                    <input type="range" min="2" max="20" value="10" class="range-slider" id="slider-particles">
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Volume</span>
+                        <span class="slider-value" id="val-volume">50%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="50" class="range-slider" id="slider-volume">
+                </div>
+            </div>
+
+            <!-- Brush Settings Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title">Brush Settings</span>
+                    <span class="card-title-icon"><i data-lucide="pen-tool" class="icon-sm"></i></span>
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Draw Trigger</span>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn btn-sm active-btn" id="btn-trigger-pinch">Pinch to Draw</button>
+                        <button class="btn btn-sm" id="btn-trigger-continuous">Continuous</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Trail Mode</span>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn btn-sm active-btn" id="btn-mode-fading">Fading Trail</button>
+                        <button class="btn btn-sm" id="btn-mode-persistent">Paint Stroke</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Brush Size</span>
+                        <span class="slider-value" id="val-brushsize">6px</span>
+                    </div>
+                    <input type="range" min="1" max="25" value="6" class="range-slider" id="slider-brushsize">
+                </div>
+            </div>
+
+            <!-- Neon Write Card -->
+            <div class="glass-card" id="neon-write-card">
+                <div class="card-header">
+                    <span class="card-title">Neon Write</span>
+                    <span class="card-title-icon"><i data-lucide="edit-3" class="icon-sm"></i></span>
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Mode</span>
+                        <span class="slider-value" id="neon-write-status" style="color: #6b7394;">OFF</span>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn btn-sm" id="btn-neonwrite-toggle">Enable Writing</button>
+                        <button class="btn btn-sm btn-danger" id="btn-neonwrite-clear">Clear Writing</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Neon Glow</span>
+                        <span class="slider-value" id="val-neon-glow">20px</span>
+                    </div>
+                    <input type="range" min="5" max="50" value="20" class="range-slider" id="slider-neon-glow">
+                </div>
+
+                <div class="control-group">
+                    <div class="slider-header">
+                        <span>Pen Width</span>
+                        <span class="slider-value" id="val-neon-pen">4px</span>
+                    </div>
+                    <input type="range" min="1" max="15" value="4" class="range-slider" id="slider-neon-pen">
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- ─────────────────────────────────────────────────────── -->
+        <!-- CENTER PANEL: Camera Viewport                           -->
+        <!-- ─────────────────────────────────────────────────────── -->
+        <main class="viewport-section">
+            <div class="glass-card viewport-card">
+                <div class="viewport-screen">
+
+                    <!-- Start Experience Overlay -->
+                    <div id="startOverlay">
+                        <div class="start-ring"></div>
+                        <div class="start-title">SPECTRA AI</div>
+                        <div class="start-subtitle">GESTURE SYNTHESIZER</div>
+                        <div class="start-description">
+                            Real-time hand tracking, AR particle effects, emotion-reactive visuals, and sound synthesis — all powered by your camera.
+                        </div>
+                        <button class="start-btn" id="startBtn">
+                            <i data-lucide="zap" style="width:18px; height:18px; margin-right:8px;"></i>
+                            Initialize Sensors
+                        </button>
+                        <div class="start-features">
+                            <div class="start-feature">
+                                <i data-lucide="hand" style="width:16px; height:16px;"></i>
+                                <span>Hand Tracking</span>
+                            </div>
+                            <div class="start-feature">
+                                <i data-lucide="smile" style="width:16px; height:16px;"></i>
+                                <span>Face Analysis</span>
+                            </div>
+                            <div class="start-feature">
+                                <i data-lucide="music" style="width:16px; height:16px;"></i>
+                                <span>Sound Synthesis</span>
+                            </div>
+                            <div class="start-feature">
+                                <i data-lucide="sparkles" style="width:16px; height:16px;"></i>
+                                <span>AR Effects</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Camera & Canvas Layers -->
+                    <div class="video-container">
+                        <video class="input_video" autoplay playsinline></video>
+                        <canvas id="bgCanvas"></canvas>
+                        <canvas id="mainCanvas"></canvas>
+                    </div>
+                    <div class="viewport-overlay"></div>
+                </div>
+
+                <!-- Viewport Control Bar -->
+                <div class="viewport-controls">
+                    <div class="viewport-title" id="viewport-status">
+                        <span class="viewport-dot"></span>
+                        SENSORS OFFLINE
+                    </div>
+                    <div class="control-btns">
+                        <button class="btn btn-sm btn-danger" id="btn-clear" title="Clear all drawings">
+                            <i data-lucide="trash-2" class="icon-xs"></i>
+                            Clear
+                        </button>
+                        <button class="btn btn-sm" id="btn-pause" title="Pause or resume the camera feed">
+                            <i data-lucide="pause" class="icon-xs"></i>
+                            Pause
+                        </button>
+                        <button class="btn btn-sm" id="btn-mute" title="Mute or unmute synthesized audio">
+                            <i data-lucide="volume-2" class="icon-xs"></i>
+                            Mute
+                        </button>
+                        <button class="btn btn-sm" id="btn-fullscreen" title="Toggle fullscreen mode">
+                            <i data-lucide="maximize" class="icon-xs"></i>
+                            Fullscreen
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ─────────────────────────────────────────────────────── -->
+        <!-- RIGHT SIDEBAR: Themes, Face, Gestures                   -->
+        <!-- ─────────────────────────────────────────────────────── -->
+        <aside class="sidebar sidebar-right">
+
+            <!-- Aura Profiles / Themes Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title">Spectra Profiles</span>
+                    <span class="card-title-icon"><i data-lucide="palette" class="icon-sm"></i></span>
+                </div>
+                <div class="theme-grid">
+                    <div class="theme-card active-theme" data-theme="Rainbow" style="--theme-color:#00ffcc; --theme-accent-rgb: 0, 255, 204;">
+                        <div class="theme-info">
+                            <div class="theme-indicator"></div>
+                            <span class="theme-name">Rainbow</span>
+                        </div>
+                        <span class="theme-swatch">Spectrum</span>
+                    </div>
+                    <div class="theme-card" data-theme="Cyberpunk" style="--theme-color:#ff003c; --theme-accent-rgb: 255, 0, 60;">
+                        <div class="theme-info">
+                            <div class="theme-indicator"></div>
+                            <span class="theme-name">Cyberpunk</span>
+                        </div>
+                        <span class="theme-swatch">Neon Pink / Cyan</span>
+                    </div>
+                    <div class="theme-card" data-theme="Lava" style="--theme-color:#ff5500; --theme-accent-rgb: 255, 85, 0;">
+                        <div class="theme-info">
+                            <div class="theme-indicator"></div>
+                            <span class="theme-name">Lava</span>
+                        </div>
+                        <span class="theme-swatch">Magma Orange</span>
+                    </div>
+                    <div class="theme-card" data-theme="Ocean" style="--theme-color:#00d2ff; --theme-accent-rgb: 0, 210, 255;">
+                        <div class="theme-info">
+                            <div class="theme-indicator"></div>
+                            <span class="theme-name">Ocean</span>
+                        </div>
+                        <span class="theme-swatch">Deep Blue</span>
+                    </div>
+                    <div class="theme-card" data-theme="Galaxy" style="--theme-color:#9900ff; --theme-accent-rgb: 153, 0, 255;">
+                        <div class="theme-info">
+                            <div class="theme-indicator"></div>
+                            <span class="theme-name">Galaxy</span>
+                        </div>
+                        <span class="theme-swatch">Cosmic Violet</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Emotion Parser Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title">Emotion Parser</span>
+                    <span class="card-title-icon"><i data-lucide="scan-face" class="icon-sm"></i></span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Face Tracked</span>
+                    <span class="telemetry-value" id="tel-face-status" style="color: #6b7394;">OFFLINE</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Expression</span>
+                    <span class="telemetry-value active-state" id="tel-emotion" style="font-size: 1.15rem; font-weight: 700;">NEUTRAL</span>
+                </div>
+                <div class="progress-section">
+                    <div class="control-group">
+                        <div class="slider-header" style="margin-bottom: 5px;">
+                            <span>Smile Index</span>
+                            <span class="slider-value" id="val-smile-pct">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="bar-smile" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <div class="slider-header" style="margin-bottom: 5px;">
+                            <span>Mouth Open</span>
+                            <span class="slider-value" id="val-open-pct">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill progress-fill-white" id="bar-open" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gesture Registry Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title">Gesture Registry</span>
+                    <span class="card-title-icon"><i data-lucide="hand-metal" class="icon-sm"></i></span>
+                </div>
+                <div class="gesture-list">
+                    <div class="gesture-item" id="gesture-fist">
+                        <div class="gesture-info">
+                            <span class="gesture-icon">✊</span>
+                            <span class="gesture-name">Closed Fist</span>
+                        </div>
+                        <div class="gesture-status-led"></div>
+                    </div>
+                    <div class="gesture-item" id="gesture-open">
+                        <div class="gesture-info">
+                            <span class="gesture-icon">🖐️</span>
+                            <span class="gesture-name">Open Hand</span>
+                        </div>
+                        <div class="gesture-status-led"></div>
+                    </div>
+                    <div class="gesture-item" id="gesture-pinch">
+                        <div class="gesture-info">
+                            <span class="gesture-icon">🤌</span>
+                            <span class="gesture-name">Pinch Shockwave</span>
+                        </div>
+                        <div class="gesture-status-led"></div>
+                    </div>
+                </div>
+
+                <!-- Audio Frequency Visualizer -->
+                <div class="visualizer-container" id="visualizer">
+                    <!-- JS generates bars here -->
+                </div>
+            </div>
+
+            <!-- Quick Help Card -->
+            <div class="glass-card help-card">
+                <div class="card-header">
+                    <span class="card-title">Quick Guide</span>
+                    <span class="card-title-icon"><i data-lucide="info" class="icon-sm"></i></span>
+                </div>
+                <div class="help-list">
+                    <div class="help-item">
+                        <span class="help-icon">👌</span>
+                        <div class="help-text">
+                            <strong>Pinch fingers</strong> to draw glowing trails
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">🤲</span>
+                        <div class="help-text">
+                            <strong>Use both hands</strong> for lightning arcs between fingertips
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">😊</span>
+                        <div class="help-text">
+                            <strong>Smile or frown</strong> to change effect intensity
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">✍️</span>
+                        <div class="help-text">
+                            <strong>Enable Neon Write</strong> to draw persistent neon text in the air
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script src="app.js"></script>
+    <!-- Initialize Lucide Icons -->
+    <script>lucide.createIcons();</script>
+</body>
+</html>
